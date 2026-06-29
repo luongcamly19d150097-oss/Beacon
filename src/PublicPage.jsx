@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { TikTokIcon, InstagramIcon, ShopeeIcon } from './SocialIcons'
 
 export default function PublicPage() {
   const [profile, setProfile] = useState(null)
@@ -33,9 +34,9 @@ export default function PublicPage() {
   if (loading) return <div className="page"><div className="card">Đang tải...</div></div>
 
   const socials = profile ? [
-    { url: profile.tiktok, icon: '🎵' },
-    { url: profile.instagram, icon: '📷' },
-    { url: profile.shopee, icon: '🛍️' },
+    { url: profile.tiktok, Icon: TikTokIcon, cls: 'tiktok' },
+    { url: profile.instagram, Icon: InstagramIcon, cls: 'instagram' },
+    { url: profile.shopee, Icon: ShopeeIcon, cls: 'shopee' },
   ].filter(s => s.url) : []
 
   // Gom link theo nhóm (giữ thứ tự nhóm); link không nhóm xếp cuối
@@ -69,8 +70,9 @@ export default function PublicPage() {
 
         <div className="socials">
           {socials.map((s, i) => (
-            <a key={i} href={s.url} target="_blank" rel="noopener noreferrer" className="social">
-              <span>{s.icon}</span>
+            <a key={i} href={s.url} target="_blank" rel="noopener noreferrer"
+               className={`social ${s.cls}`}>
+              <s.Icon />
             </a>
           ))}
         </div>
