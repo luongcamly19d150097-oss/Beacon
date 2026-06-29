@@ -3,19 +3,21 @@ import { supabase } from './supabase'
 
 export default function PublicPage() {
   const [profile, setProfile] = useState(null)
+  const [groups, setGroups] = useState([])
   const [links, setLinks] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     async function load() {
-      const [p, l] = await Promise.all([
+      const [p, g, l] = await Promise.all([
         supabase.from('profile').select('*').eq('id', 1).single(),
+        supabase.from('groups').select('*').order('sort_order', { ascending: true }),
         supabase.from('links').select('*').order('sort_order', { ascending: true }),
       ])
       if (p.data) setProfile(p.data)
+      if (g.data) setGroups(g.data)
       if (l.data) setLinks(l.data)
       setLoading(false)
-      // Ghi 1 lượt xem trang (không chặn hiển thị nếu lỗi)
       supabase.from('views').insert({}).then(() => {}, () => {})
     }
     load()
@@ -36,6 +38,28 @@ export default function PublicPage() {
     { url: profile.shopee, icon: '🛍️' },
   ].filter(s => s.url) : []
 
+  // Gom link theo nhóm (giữ thứ tự nhóm); link không nhóm xếp cuối
+  const sections = []
+  groups.forEach(g => {
+    const items = links.filter(l => l.group_id === g.id)
+    if (items.length) sections.push({ name: g.name, items })
+  })
+  const ungrouped = links.filter(l => !l.group_id || !groups.find(g => g.id === l.group_id))
+  if (ungrouped.length) sections.push({ name: groups.length ? '' : null, items: ungrouped })
+
+  function LinkBtn({ link }) {
+    return (
+      <button className="link" onClick={() => handleClick(link)}>
+        {link.image && <img className="thumb" src={link.image} alt="" />}
+        <span className="link-text">
+          <span className="link-title">{link.title}</span>
+          {link.subtitle && <span className="link-sub">{link.subtitle}</span>}
+        </span>
+        <span className="arrow">→</span>
+      </button>
+    )
+  }
+
   return (
     <div className="page">
       <div className="card">
@@ -52,15 +76,11 @@ export default function PublicPage() {
         </div>
 
         <div className="links">
-          {links.map(link => (
-            <button key={link.id} className="link" onClick={() => handleClick(link)}>
-              {link.image && <img className="thumb" src={link.image} alt="" />}
-              <span className="link-text">
-                <span className="link-title">{link.title}</span>
-                {link.subtitle && <span className="link-sub">{link.subtitle}</span>}
-              </span>
-              <span className="arrow">→</span>
-            </button>
+          {sections.map((sec, i) => (
+            <div key={i} className="section">
+              {sec.name ? <h2 className="section-title">{sec.name}</h2> : null}
+              {sec.items.map(link => <LinkBtn key={link.id} link={link} />)}
+            </div>
           ))}
           {links.length === 0 && <p className="bio">Chưa có link nào. Vào /admin để thêm.</p>}
         </div>
